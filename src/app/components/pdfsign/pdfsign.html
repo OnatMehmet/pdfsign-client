@@ -1,0 +1,143 @@
+<div class="pdf-sign-container">
+  <!-- Başlık -->
+  <div class="header">
+    <h3>{{ modalDialogTitle }}</h3>
+  </div>
+
+  <!-- Bağlantı Durumu -->
+  @if (useWebSocketSigning) {
+    <div class="connection-status">
+      <div class="status-indicator" 
+           [class.connected]="isWebSocketConnected()" 
+           [class.disconnected]="!isWebSocketConnected()">
+        <span class="status-dot"></span>
+        <span class="status-text">
+          {{ isWebSocketConnected() ? 'E-İmza Servisi Bağlı' : 'E-İmza Servisi Bağlı Değil' }}
+        </span>
+      </div>
+      @if (!isWebSocketConnected()) {
+        <button 
+          class="btn btn-sm btn-secondary"
+          (click)="connectToWebSocket()">
+          Yeniden Bağlan
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Hata ve Başarı Mesajları -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger">
+      <i class="fa fa-exclamation-circle"></i>
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success">
+      <i class="fa fa-check-circle"></i>
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- PDF Görüntüleyici -->
+  <div class="pdf-viewer-container">
+    <pdf-viewer 
+      #pdfViewer
+      [render-text]="true"
+      [original-size]="false"
+      [show-all]="true"
+      style="width: 100%; height: 500px;">
+    </pdf-viewer>
+  </div>
+
+  <!-- E-İmza Ayarları -->
+  @if (useWebSocketSigning && isWebSocketConnected()) {
+    <div class="signing-options">
+      <div class="form-group">
+        <label for="dllSelect">
+          <i class="fa fa-id-card"></i>
+          Kart Kütüphanesi:
+        </label>
+        <select 
+          id="dllSelect"
+          class="form-control"
+          [(ngModel)]="selectedDll"
+          (change)="onDllChange()"
+          [disabled]="isSigningInProgress()">
+          @for (option of dllOptions; track option.value) {
+            <option [value]="option.value">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+        <small class="form-text text-muted">
+          E-imza kartınıza uygun kütüphaneyi seçiniz
+        </small>
+      </div>
+
+      <!-- Test Butonu -->
+      <div class="test-connection-section">
+        <button 
+          class="btn btn-info btn-sm"
+          (click)="testConnection()"
+          [disabled]="isTestingConnection() || isSigningInProgress()">
+          <i class="fa fa-plug"></i>
+          {{ isTestingConnection() ? 'Test Ediliyor...' : 'Bağlantı Testi' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- İmzalama Yöntemi Seçimi -->
+  <div class="method-toggle">
+    <label class="checkbox-label">
+      <input 
+        type="checkbox" 
+        [(ngModel)]="useWebSocketSigning"
+        (change)="toggleSigningMethod()"
+        [disabled]="isSigningInProgress()">
+      <span>WebSocket ile İmzala</span>
+    </label>
+    <small class="form-text text-muted">
+      {{ useWebSocketSigning ? 
+         'Yerel e-imza uygulaması kullanılacak' : 
+         'Sunucu tabanlı imzalama kullanılacak' }}
+    </small>
+  </div>
+
+  <!-- Butonlar -->
+  <div class="action-buttons">
+    <button 
+      class="btn btn-primary"
+      (click)="onSignPdf()"
+      [disabled]="isSigningInProgress() || (useWebSocketSigning && !isWebSocketConnected())">
+      <i class="fa fa-signature"></i>
+      {{ isSigningInProgress() ? 'İmzalanıyor...' : 'PDF\'i İmzala' }}
+      @if (isSigningInProgress()) {
+        <span class="spinner-border spinner-border-sm ml-2"></span>
+      }
+    </button>
+
+    <button 
+      class="btn btn-secondary"
+      (click)="onCancel()"
+      [disabled]="isSigningInProgress()">
+      <i class="fa fa-times"></i>
+      İptal
+    </button>
+  </div>
+
+  <!-- Yükleniyor Göstergesi -->
+  @if (isSigningInProgress()) {
+    <div class="loading-overlay">
+      <div class="loading-content">
+        <div class="spinner-border text-primary" role="status">
+          <span class="sr-only">Yükleniyor...</span>
+        </div>
+        <p class="mt-3">PDF imzalanıyor, lütfen bekleyin...</p>
+        <small>Akıllı kartınıza PIN kodunuzu girmeniz istenebilir</small>
+      </div>
+    </div>
+  }
+</div>
